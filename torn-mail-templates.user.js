@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Mail Templates
 // @namespace    https://github.com/GlasnostDev/torn-mail-templates
-// @version      2.0.0
+// @version      2.0.1
 // @description  Mail templates, quick send, mobile support, sent log.
 // @author       Glasnost [1844049]
 // @match        https://www.torn.com/messages.php*
@@ -588,6 +588,7 @@
             const xidMatch = (profileLink.getAttribute('href') || '').match(/XID=(\d+)/); if (!xidMatch) return;
             const xid = xidMatch[1];
             const statusUl = expander.querySelector('ul.big.svg.singleicon'); if (!statusUl) return;
+
             const a = document.createElement('a');
             a.className = 'mt-mb' + (recentlySent(xid) ? ' mt-mb-sent' : '');
             a.href = '/messages.php#/p=compose&XID=' + xid;
@@ -598,6 +599,11 @@
             a.appendChild(makeMailSVG());
             a.addEventListener('click', e => e.stopPropagation());
             expander.insertBefore(a, statusUl);
+
+            // Constrain name width to prevent row wrapping caused by our mail button.
+            // On mobile: shrink by a fixed 22px (mail button width + margin).
+            // On desktop: calculate available space from actual expander width so honor
+            // bar images (which can be 200px wide) don't push the row onto two lines.
             if (isMobile()) {
                 const currentWidth = profileLink.offsetWidth;
                 profileLink.style.width = (currentWidth - 22) + 'px';
@@ -605,6 +611,15 @@
                 profileLink.style.textOverflow = 'ellipsis';
                 profileLink.style.whiteSpace = 'nowrap';
                 profileLink.style.display = 'inline-block';
+            } else {
+                // mail(18) + mail margin-right(4) + status(30) + faction(35) + name margin-left(4) = 91px overhead
+                const maxNameW = expander.offsetWidth - 91;
+                if (maxNameW > 0 && profileLink.offsetWidth > maxNameW) {
+                    profileLink.style.maxWidth = maxNameW + 'px';
+                    profileLink.style.overflow = 'hidden';
+                    profileLink.style.verticalAlign = 'middle';
+                    profileLink.style.display = 'inline-block';
+                }
             }
         });
     }
